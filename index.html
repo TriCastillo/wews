@@ -1,0 +1,461 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Our Little Farm</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Press Start 2P", cursive;
+        background: linear-gradient(#87ceeb, #98fb98);
+      }
+
+      /* Game Area */
+      #game {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+        background-image: repeating-linear-gradient(
+          45deg,
+          rgba(0, 0, 0, 0.03) 0px,
+          rgba(0, 0, 0, 0.03) 2px,
+          transparent 2px,
+          transparent 6px
+        );
+      }
+
+      /* Characters */
+      .character {
+        position: absolute;
+        width: 90px;
+        height: 130px;
+      }
+
+      #player {
+        left: 100px;
+        top: 300px;
+      }
+
+      #npc {
+        left: 1000px;
+        top: 300px;
+      }
+
+      /* Dialogue Box */
+      #dialogueBox {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 160px;
+        background: #fff8dc;
+        border-top: 6px solid black;
+        padding: 20px;
+        display: none;
+      }
+
+      #dialogueText {
+        font-size: 14px;
+      }
+
+      /* Heart Meter */
+      #hearts {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        font-size: 14px;
+      }
+
+      /* Valentine Screen */
+      #valentineScreen {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(#ffb6c1, #ff69b4);
+        text-align: center;
+        padding-top: 200px;
+      }
+
+      #endingScreen {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(#fff0f5, #ff69b4);
+        text-align: center;
+        padding-top: 200px;
+      }
+
+      button {
+        font-family: "Press Start 2P", cursive;
+        padding: 10px 20px;
+        margin: 20px;
+        border: 3px solid black;
+        cursor: pointer;
+      }
+
+      /* Floating Petals */
+      .petal {
+        position: absolute;
+        width: 15px;
+        height: 15px;
+        background: pink;
+        border-radius: 50% 50% 50% 0;
+        opacity: 0.7;
+        animation: fall linear infinite;
+      }
+
+      @keyframes fall {
+        0% {
+          transform: translateY(-10px) rotate(0deg);
+          opacity: 0.8;
+        }
+        100% {
+          transform: translateY(100vh) rotate(360deg);
+          opacity: 0;
+        }
+      }
+
+      @keyframes heartPop {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.5);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .heart-pop {
+        animation: heartPop 0.4s ease;
+      }
+
+      .firefly {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        background: yellow;
+        border-radius: 50%;
+        opacity: 0.8;
+        animation: flicker 2s infinite alternate;
+      }
+
+      @keyframes flicker {
+        from {
+          opacity: 0.2;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      #fadeOverlay {
+        position: fixed;
+        inset: 0;
+        background: black;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 2.5s ease;
+        z-index: 9999;
+      }
+
+      #vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5000;
+
+        background:
+          linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 1%),
+          linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, transparent 1%),
+          linear-gradient(to left, rgba(0, 0, 0, 0.6) 0%, transparent 1%),
+          linear-gradient(to right, rgba(0, 0, 0, 0.6) 0%, transparent 1%);
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  </head>
+
+  <body>
+    <audio id="bgm" loop controls autoplay style="display: none">
+      <source src="flower_dance_bgm.mp3" type="audio/mpeg" />
+    </audio>
+    <audio id="blip" src="blip.mp3"></audio>
+    <audio id="cheerSound" src="yeay.mp3"></audio>
+
+    <div id="fadeOverlay"></div>
+    <div id="vignette"></div>
+
+    <div id="game">
+      <div id="hearts">Affection: 🤍🤍🤍🤍🤍🤍🤍🤍🤍🤍 (0/10)</div>
+
+      <img src="player.png" id="player" class="character" />
+      <img src="him.png" id="npc" class="character" />
+
+      <div id="dialogueBox">
+        <div id="dialogueText"></div>
+      </div>
+    </div>
+
+    <div id="endingScreen">
+      <h1>❤️ She Said YES ❤️</h1>
+      <p>You unlocked the true ending.</p>
+      <p>Our Little Farm — Year 1 Complete 🌾</p>
+    </div>
+
+    <div id="valentineScreen">
+      <h2>🌅 10-Heart Event 🌅</h2>
+      <p>The sun sets over your little farm...</p>
+      <p>She looks at you warmly.</p>
+      <h2>Will you be my Valentine? 💐</h2>
+      <button onclick="yes()">Yes ❤️</button>
+      <button id="noBtn" onmouseover="moveNo()">No 😢</button>
+    </div>
+
+    <script>
+      const player = document.getElementById("player");
+      const npc = document.getElementById("npc");
+      const dialogueBox = document.getElementById("dialogueBox");
+      const dialogueText = document.getElementById("dialogueText");
+      const heartsDisplay = document.getElementById("hearts");
+      const bgm = document.getElementById("bgm");
+
+      let hearts = 0;
+      let playerX = 100;
+      let playerY = 300;
+      let typingInterval = null;
+
+      /* 🎵 Smooth BGM Fade-In */
+      function fadeInMusic() {
+        bgm.volume = 0;
+        bgm.play();
+        let fade = setInterval(() => {
+          if (bgm.volume < 0.4) {
+            bgm.volume += 0.02;
+          } else {
+            clearInterval(fade);
+          }
+        }, 200);
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (bgm.paused) fadeInMusic();
+
+        if (e.key === "ArrowRight") playerX += 10;
+        if (e.key === "ArrowLeft") playerX -= 10;
+        if (e.key === "ArrowUp") playerY -= 10;
+        if (e.key === "ArrowDown") playerY += 10;
+
+        player.style.left = playerX + "px";
+        player.style.top = playerY + "px";
+
+        if (e.key.toLowerCase() === "e") {
+          interact();
+        }
+      });
+
+      /* 🌸 Floating Petals Generator */
+      function createPetal() {
+        const petal = document.createElement("div");
+        petal.classList.add("petal");
+
+        petal.style.left = Math.random() * window.innerWidth + "px";
+        petal.style.animationDuration = 3 + Math.random() * 5 + "s";
+
+        document.body.appendChild(petal);
+
+        setTimeout(() => {
+          petal.remove();
+        }, 8000);
+      }
+
+      setInterval(createPetal, 500);
+
+      /* ❤️ Interaction System */
+      function interact() {
+        let distance = Math.abs(playerX - 950);
+
+        if (distance < 80) {
+          hearts++;
+          if (hearts > 10) hearts = 10;
+
+          updateHearts();
+          showDialogue(getDialogue());
+
+          if (hearts === 10) {
+            setTimeout(triggerValentine, 4000);
+          }
+        }
+      }
+
+      function updateHearts() {
+        let filled = "❤️".repeat(hearts);
+        let empty = "🤍".repeat(10 - hearts);
+
+        heartsDisplay.innerText =
+          "Affection: " + filled + empty + " (" + hearts + "/10)";
+
+        heartsDisplay.classList.add("heart-pop");
+
+        setTimeout(() => {
+          heartsDisplay.classList.remove("heart-pop");
+        }, 400);
+      }
+
+      /* ⌨️ Typewriter Effect */
+      const blip = document.getElementById("blip");
+
+      function showDialogue(text) {
+        dialogueBox.style.display = "block";
+        dialogueText.textContent = "";
+
+        let i = 0;
+        clearInterval(typingInterval);
+
+        typingInterval = setInterval(() => {
+          dialogueText.textContent += text[i];
+
+          // Play blip only for visible characters
+          if (text[i] !== " ") {
+            blip.currentTime = 0;
+            blip.play();
+          }
+
+          i++;
+          if (i >= text.length) {
+            clearInterval(typingInterval);
+          }
+        }, 35);
+      }
+
+      function getDialogue() {
+        const lines = [
+          "Oh! Hi there...",
+          "You came to see me again?",
+          "I always look forward to this.",
+          "You make me feel so warm.",
+          "Being with you feels special.",
+          "I think we'll continue to have more fun together.",
+          "You make me really happy.",
+          "I can't imagine this place without you.",
+          "You've reached 9 hearts...",
+          "I... I love you so much...",
+        ];
+        return lines[hearts - 1];
+      }
+
+      /* 🌅 10-Heart Event */
+      function triggerValentine() {
+        bgm.volume = 0.2;
+        const fade = document.getElementById("fadeOverlay");
+
+        // Start fade to black
+        fade.style.opacity = "1";
+        let fadeOutMusic = setInterval(() => {
+          if (bgm.volume > 0.05) {
+            bgm.volume -= 0.02;
+          } else {
+            clearInterval(fadeOutMusic);
+          }
+        }, 200);
+
+        setTimeout(() => {
+          document.getElementById("game").style.display = "none";
+          document.getElementById("valentineScreen").style.display = "block";
+
+          // Fade back in
+          fade.style.opacity = "0";
+          let fadeInMusic = setInterval(() => {
+            if (bgm.volume < 0.2) {
+              bgm.volume += 0.02;
+            } else {
+              clearInterval(fadeInMusic);
+            }
+          }, 200);
+
+          startFireflies();
+        }, 2500);
+      }
+
+      function moveNo() {
+        const btn = document.getElementById("noBtn");
+        const x = Math.random() * 300 - 150;
+        const y = Math.random() * 200 - 100;
+        btn.style.transform = `translate(${x}px, ${y}px)`;
+      }
+
+      function yes() {
+        const cheer = document.getElementById("cheerSound");
+
+        // Play celebration sound
+        cheer.currentTime = 0;
+        cheer.play();
+
+        // Confetti burst (center)
+        confetti({
+          particleCount: 150,
+          spread: 80,
+          origin: { y: 0.6 },
+        });
+
+        // Side cannons for dramatic effect
+        setTimeout(() => {
+          confetti({
+            particleCount: 100,
+            angle: 60,
+            spread: 70,
+            origin: { x: 0 },
+          });
+
+          confetti({
+            particleCount: 100,
+            angle: 120,
+            spread: 70,
+            origin: { x: 1 },
+          });
+        }, 300);
+        document.getElementById("valentineScreen").style.display = "none";
+        document.getElementById("endingScreen").style.display = "block";
+      }
+
+      function createFirefly() {
+        const firefly = document.createElement("div");
+        firefly.classList.add("firefly");
+
+        firefly.style.left = Math.random() * window.innerWidth + "px";
+        firefly.style.top = Math.random() * window.innerHeight + "px";
+
+        document.body.appendChild(firefly);
+
+        setTimeout(() => firefly.remove(), 6000);
+      }
+
+      function startFireflies() {
+        setInterval(createFirefly, 300);
+      }
+    </script>
+  </body>
+</html>
